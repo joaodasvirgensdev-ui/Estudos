@@ -2,7 +2,45 @@
 <html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ITA/IME">
+    <!-- PROTEÇÃO iOS: localStorage bloqueado -> usa memória e avisa; erros de JS aparecem na tela -->
+    <script>
+        (function () {
+            function banner(msg, bg) {
+                function put() {
+                    var d = document.getElementById('bootBanner');
+                    if (!d) {
+                        d = document.createElement('div'); d.id = 'bootBanner';
+                        d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100;padding:calc(.5rem + env(safe-area-inset-top)) 1rem .5rem;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center';
+                        document.body.appendChild(d);
+                    }
+                    d.style.background = bg; d.textContent = msg;
+                }
+                if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
+            }
+            try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); }
+            catch (e) {
+                var m = {};
+                var shim = {
+                    getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+                    setItem: function (k, v) { m[k] = String(v); },
+                    removeItem: function (k) { delete m[k]; },
+                    clear: function () { m = {}; },
+                    key: function (i) { return Object.keys(m)[i] || null; }
+                };
+                try { Object.defineProperty(window, 'localStorage', { value: shim, configurable: true }); } catch (e2) {}
+                banner('Armazenamento bloqueado pelo Safari: seus dados NÃO serão salvos. Desative "Bloquear Todos os Cookies" em Ajustes > Safari.', '#991b1b');
+            }
+            window.addEventListener('error', function (ev) {
+                banner('Erro: ' + (ev.message || 'desconhecido') + (ev.lineno ? ' (linha ' + ev.lineno + ')' : ''), '#92400e');
+            });
+        })();
+    </script>
     <title>ITA/IME Command Center v6.0 Final</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -28,6 +66,22 @@
         ::-webkit-scrollbar-track { background: #090d16; }
         ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #374151; }
+    </style>
+    <!-- CAMADA MOBILE (iPhone): áreas seguras, zoom de campos, toque -->
+    <style>
+        html { -webkit-text-size-adjust: 100%; }
+        body { -webkit-tap-highlight-color: transparent; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+        button, label, select, input { touch-action: manipulation; }
+        header.sticky { padding-top: calc(0.875rem + env(safe-area-inset-top)); }
+        @media (max-width: 767px) {
+            body.min-h-screen { min-height: 100dvh; }
+            body main.p-6 { padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom)) 1rem; }
+            main .p-6 { padding: 1rem; }
+            input, select, textarea { font-size: 16px !important; }  /* evita o zoom automático do iOS */
+            header button { min-height: 40px; }
+            .fixed.inset-0.z-50 { overflow-y: auto; align-items: flex-start; }  /* modais rolam com o teclado aberto */
+            .fixed.inset-0.z-50 > div { margin-block: auto; }
+        }
     </style>
 </head>
 <body class="min-h-screen flex antialiased selection:bg-blue-600 selection:text-white">
@@ -83,7 +137,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     <span>Cronograma & Guia</span>
                 </button>
-                <button onclick="app.switchTab('kanban')" class="tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-400 hover:text-slate-200 hover:bg-slate-900" data-tab="kanban">
+                <button onclick="app.switchTab('kanban'); kanban.render()" class="tab-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-400 hover:text-slate-200 hover:bg-slate-900" data-tab="kanban">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
                     <span>Kanban do Dia</span>
                 </button>
@@ -362,11 +416,16 @@
                 <div class="bg-cardbg border border-slate-800 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-white">Kanban de Execução Diária</h2>
-                        <p class="text-xs text-slate-400">Cartões acionáveis com limite de WIP. O topo da Fila é a próxima ação.</p>
+                        <p class="text-xs text-slate-400">Cartões acionáveis com limite de WIP. O topo da Fila é a próxima ação; "Iniciar" dispara o cronômetro.</p>
                     </div>
-                    <button onclick="kanban.openModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-lg shadow-blue-900/30">+ Novo cartão</button>
+                    <div class="flex gap-2">
+                        <button onclick="kanban.planTomorrow()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex-1 md:flex-none px-4 py-3 md:py-2.5 rounded-xl transition">Planejar amanhã</button>
+                        <button onclick="kanban.openModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex-1 md:flex-none px-4 py-3 md:py-2.5 rounded-xl transition shadow-lg shadow-blue-900/30">+ Novo cartão</button>
+                    </div>
                 </div>
                 <p id="kbMsg" class="hidden"></p>
+                <div id="kbSuggest"></div>
+                <div id="kbTabs" class="lg:hidden"></div>
                 <div id="kbBoard" class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start"></div>
             </section>
 
@@ -605,6 +664,17 @@
             </form>
         </div>
     </div>
+
+    <!-- BARRA INFERIOR (só no celular) -->
+    <nav id="mobileNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-cardbg/95 backdrop-blur border-t border-slate-800 flex" style="padding-bottom: env(safe-area-inset-bottom)">
+        <button data-mtab="dashboard" onclick="app.switchTab('dashboard')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Início</span></button>
+        <button data-mtab="kanban" onclick="app.switchTab('kanban'); kanban.render()" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Kanban</span></button>
+        <button data-mtab="errors" onclick="app.switchTab('errors')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Erros</span></button>
+        <button data-mtab="sessions" onclick="app.switchTab('sessions')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Tempo</span></button>
+        <button data-mtab="checklist" onclick="app.switchTab('checklist')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Programa</span></button>
+        <button data-mtab="simulados" onclick="app.switchTab('simulados')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Simulados</span></button>
+        <button data-mtab="schedule" onclick="app.switchTab('schedule')" class="mnav-btn flex-1 min-w-0 min-h-[3.5rem] flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 transition"><span class="truncate max-w-full">Plano</span></button>
+    </nav>
 
     <!-- APPLICATION SCRIPT -->
     <script>
@@ -1337,7 +1407,7 @@
 
             // --- BACKUP ---
             exportData() {
-                const data = { version: this.version, subjectMastery: this.subjectMastery, sessions: this.sessions, simulados: this.simulados, reviews: this.reviews, scheduleSlots: this.scheduleSlots };
+                const data = { version: this.version, subjectMastery: this.subjectMastery, sessions: this.sessions, simulados: this.simulados, reviews: this.reviews, scheduleSlots: this.scheduleSlots, kanban: kanban.snapshot() };
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1358,6 +1428,7 @@
                         this.simulados = p.simulados || [];
                         this.reviews = p.reviews || [];
                         this.scheduleSlots = p.scheduleSlots || [];
+                        if (p.kanban) kanban.restore(p.kanban);
                         this.saveData();
                         this.init();
                         alert("Backup restaurado com sucesso!");
@@ -1384,7 +1455,7 @@
             MAX_MIN: 120,   // teto de estimativa por cartão (minutos)
             MAX_BLOCKS: 3,  // teto de estimativa por cartão (blocos)
             COLS: {
-                queue: { label: 'Fila do Dia', min: 3, max: 5, bar: 'border-blue-500/40', txt: 'text-blue-400' },
+                queue: { label: 'Fila do Dia', min: 3, max: 6, bar: 'border-blue-500/40', txt: 'text-blue-400' },
                 doing: { label: 'Em Execução', min: 1, max: 2, bar: 'border-emerald-500/40', txt: 'text-emerald-400' },
                 wait:  { label: 'Aguardando Revisão / Trava', bar: 'border-amber-500/40', txt: 'text-amber-400' },
                 done:  { label: 'Concluído', bar: 'border-slate-600/50', txt: 'text-slate-400' }
@@ -1395,35 +1466,80 @@
                 'revisão': 'bg-emerald-500/15 text-emerald-300',
                 'erro': 'bg-rose-500/15 text-rose-300'
             },
+            ACT: { 'teoria': 'Teoria', 'lista': 'Exercícios', 'revisão': 'Revisão', 'erro': 'Revisão' }, // tipo do cartão -> atividade da sessão
             cards: [],
+            active: null,   // id do cartão dono do cronômetro
+            view: 'queue',  // coluna visível no celular
 
             init() {
                 try {
-                    const raw = localStorage.getItem(this.key);
-                    this.cards = raw ? (JSON.parse(raw).cards || []) : [];
+                    const d = JSON.parse(localStorage.getItem(this.key) || '{}');
+                    this.cards = d.cards || [];
+                    this.active = d.active || null;
                 } catch (e) { this.cards = []; }
+                if (!this.cards.some(c => c.id === this.active && c.col === 'doing')) this.active = null;
                 document.getElementById('kbFront').innerHTML = Object.keys(SYLLABUS_TOPICS).map(f => `<option>${f}</option>`).join('');
                 document.getElementById('kbType').innerHTML = Object.keys(this.TYPE_STYLE).map(t => `<option>${t}</option>`).join('');
                 this.render();
             },
 
             persist() {
-                try { localStorage.setItem(this.key, JSON.stringify({ cards: this.cards })); } catch (e) {}
+                try { localStorage.setItem(this.key, JSON.stringify({ cards: this.cards, active: this.active })); } catch (e) {}
+            },
+            snapshot() { return { cards: this.cards }; },
+            restore(d) {
+                this.cards = Array.isArray(d.cards) ? d.cards : [];
+                this.active = null;
+                this.persist(); this.render();
             },
 
             list(col) { return this.cards.filter(c => c.col === col).sort((a, b) => a.order - b.order); },
             isFull(col) { const m = this.COLS[col].max; return !!m && this.list(col).length >= m; },
+            fullMsg() { return `Fila do Dia cheia (${this.COLS.queue.max}). Inicie ou remova um cartão antes.`; },
 
-            msg(text, id = 'kbMsg') {
+            msg(text, id = 'kbMsg', ok = false) {
                 const el = document.getElementById(id);
-                el.className = 'text-xs rounded-xl px-4 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+                el.className = 'text-xs rounded-xl px-4 py-2.5 border ' + (ok
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300');
                 el.textContent = text;
                 clearTimeout(this._t);
-                this._t = setTimeout(() => el.classList.add('hidden'), 4500);
+                this._t = setTimeout(() => el.classList.add('hidden'), 5000);
             },
 
+            // --- cronômetro <-> sessões ---
+            logSession(card, secs) {
+                const now = new Date(), start = new Date(now.getTime() - secs * 1000);
+                const fmt = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+                app.sessions.unshift({
+                    id: 'SES_' + Date.now(), date: getLocalDateString(),
+                    discipline: card.front, activity: this.ACT[card.type] || 'Exercícios',
+                    durationSeconds: secs, startTime: fmt(start), endTime: fmt(now)
+                });
+                app.saveData(); app.renderSessions(); app.updateDashboard();
+            },
+
+            bank(card) {   // encerra o trecho de foco do cartão e registra a sessão
+                if (this.active !== card.id) return;
+                const secs = app.getElapsed();
+                app.pauseTimer(); app.timerAccumulated = 0; app.saveTimerState(); app.updateTimerDisplay();
+                this.active = null;
+                if (secs >= 10) { card.spent = (card.spent || 0) + secs; this.logSession(card, secs); }
+            },
+
+            focar(id) {    // passa o cronômetro para este cartão (precisa estar em execução)
+                const c = this.cards.find(x => x.id === id);
+                if (!c || c.col !== 'doing') return;
+                const cur = this.cards.find(x => x.id === this.active);
+                if (cur && cur.id !== id) this.bank(cur);
+                this.active = id;
+                if (!app.timerRunning) app.startTimer();
+                this.persist(); this.render();
+            },
+
+            // --- cartões ---
             openModal() {
-                if (this.isFull('queue')) return this.msg(`Fila do Dia cheia (${this.COLS.queue.max}). Inicie ou remova um cartão antes.`);
+                if (this.isFull('queue')) return this.msg(this.fullMsg());
                 document.getElementById('kbForm').reset();
                 document.getElementById('kbFormMsg').classList.add('hidden');
                 document.getElementById('kbModal').classList.remove('hidden');
@@ -1439,7 +1555,7 @@
                 if (title.length < 5) err = 'Descreva a ação concreta (ex.: "Lista Cinemática, Q1–Q12").';
                 else if (!(Number.isInteger(est) && est > 0)) err = 'Informe uma estimativa inteira maior que zero.';
                 else if (est > cap) err = `Cartão grande demais (máx. ${cap} ${unit}). Quebre em unidades menores.`;
-                else if (this.isFull('queue')) err = `Fila do Dia cheia (${this.COLS.queue.max}). Inicie ou remova um cartão antes.`;
+                else if (this.isFull('queue')) err = this.fullMsg();
                 if (err) return this.msg(err, 'kbFormMsg');
                 this.cards.push({ id: 'KB_' + Date.now(), title, front: g('kbFront'), type: g('kbType'), est, unit, col: 'queue', order: Date.now() });
                 this.persist(); this.closeModal(); this.render();
@@ -1449,9 +1565,12 @@
                 const c = this.cards.find(x => x.id === id);
                 if (!c || c.col === to) return;
                 if (this.isFull(to)) return this.msg(`"${this.COLS[to].label}" está no limite (${this.COLS[to].max}). Conclua ou mova algo antes.`);
+                if (c.col === 'doing') this.bank(c);
                 c.col = to; c.order = Date.now();
-                if (to === 'done') c.doneAt = getLocalDateString();
+                if (to === 'done') c.doneAt = getLocalDateString(); else delete c.doneAt;
+                if (to === 'doing') { this.view = 'doing'; return this.focar(id); }
                 this.persist(); this.render();
+                if (to === 'done' && c.revKey) this.msg('Revisão feita? Marque "Lembrei/Esqueci" no Caderno de Erros para reagendá-la.', 'kbMsg', true);
             },
 
             shift(id, dir) {
@@ -1463,6 +1582,8 @@
 
             remove(id) {
                 if (!confirm('Excluir este cartão?')) return;
+                const c = this.cards.find(x => x.id === id);
+                if (c) this.bank(c);
                 this.cards = this.cards.filter(x => x.id !== id);
                 this.persist(); this.render();
             },
@@ -1473,9 +1594,68 @@
                 this.persist(); this.render();
             },
 
+            // --- revisões vencidas -> Fila ---
+            dueReviews() {
+                const today = getLocalDateString();
+                const used = new Set(this.cards.filter(c => c.col !== 'done' && c.revKey).map(c => c.revKey));
+                return app.reviews.filter(r => !r.completed && r.dueDate <= today && !used.has(r.title))
+                    .sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
+            },
+            addReview(id) {
+                const r = app.reviews.find(x => x.id === id);
+                if (!r) return;
+                if (this.isFull('queue')) return this.msg(this.fullMsg());
+                const fronts = Object.keys(SYLLABUS_TOPICS);
+                const front = fronts.find(f => r.title.toLowerCase().includes(f.toLowerCase())) || fronts[0];
+                this.cards.push({ id: 'KB_' + Date.now(), title: ('Revisar: ' + r.title).slice(0, 80), front, type: 'revisão', est: 15, unit: 'min', col: 'queue', order: Date.now(), revKey: r.title });
+                this.persist(); this.render();
+            },
+
+            // --- virada do dia ---
+            planTomorrow() {
+                const doing = this.list('doing'), queue = this.list('queue');
+                const max = this.COLS.queue.max, total = doing.length + queue.length;
+                if (total > max) return this.msg(`Sobrariam ${total - max} cartão(ões) além do limite (${max}) na Fila de amanhã. Remova ou adie algum antes.`);
+                const msg = `Planejar amanhã?\n• ${doing.length} em execução voltam ao topo da Fila\n• ${queue.length} da Fila mantêm a ordem\n• ${this.list('done').length} concluídos serão limpos\n• Travados permanecem como estão`;
+                if (!confirm(msg)) return;
+                doing.forEach(c => this.bank(c));
+                this.view = 'queue';
+                const t = Date.now();
+                [...doing, ...queue].forEach((c, i) => { c.col = 'queue'; c.order = t + i; c.carried = (c.carried || 0) + 1; });
+                this.cards = this.cards.filter(c => c.col !== 'done');
+                this.persist(); this.render();
+                const top = this.list('queue')[0];
+                this.msg(top ? `Amanhã começa com: ${top.title}` : 'Fila de amanhã vazia: adicione cartões ou puxe revisões.', 'kbMsg', true);
+            },
+
+            // --- render ---
             render() {
                 const board = document.getElementById('kbBoard');
-                if (board) board.innerHTML = Object.keys(this.COLS).map(k => this.colHTML(k)).join('');
+                if (!board) return;
+                board.innerHTML = Object.keys(this.COLS).map(k => this.colHTML(k)).join('');
+                document.getElementById('kbSuggest').innerHTML = this.suggestHTML();
+                document.getElementById('kbTabs').innerHTML = this.tabsHTML();
+            },
+
+            setView(k) { this.view = k; this.render(); },
+
+            tabsHTML() {   // seletor de coluna (só aparece no celular/tablet vertical)
+                const SHORT = { queue: 'Fila', doing: 'Execução', wait: 'Trava', done: 'Feito' };
+                return `<div class="grid grid-cols-4 gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">` + Object.keys(this.COLS).map(k => {
+                    const c = this.COLS[k], n = this.list(k).length, on = k === this.view;
+                    return `<button onclick="kanban.setView('${k}')" class="py-2 rounded-lg text-[11px] font-semibold transition ${on ? 'bg-blue-600 text-white' : 'text-slate-400'}">${SHORT[k]}<span class="block font-mono text-[10px] opacity-80">${c.max ? n + '/' + c.max : n}</span></button>`;
+                }).join('') + `</div>`;
+            },
+
+            suggestHTML() {
+                const list = this.dueReviews();
+                if (!list.length) return '';
+                const rows = list.slice(0, 4).map(r => `<div class="flex items-center justify-between gap-3 text-xs">
+                    <span class="text-slate-300 truncate">${app.escapeHTML(r.title)} <span class="text-rose-400">· ${r.dueDate}</span></span>
+                    <button onclick="kanban.addReview('${r.id}')" class="shrink-0 px-3 py-2 md:px-2 md:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">+ Fila</button></div>`).join('');
+                const more = list.length > 4 ? `<p class="text-[10px] text-slate-500">+ ${list.length - 4} no Caderno de Erros</p>` : '';
+                return `<div class="bg-cardbg border border-rose-500/20 rounded-2xl p-4 space-y-2">
+                    <p class="text-xs font-bold text-rose-400 uppercase tracking-wider">Revisões vencidas (${list.length})</p>${rows}${more}</div>`;
             },
 
             colHTML(k) {
@@ -1485,7 +1665,7 @@
                 const hint = (c.min && n < c.min) ? `<p class="text-[10px] text-slate-500">Ideal: ${c.min}–${c.max} cartões</p>` : '';
                 const clear = (k === 'done' && n) ? `<button onclick="kanban.clearDone()" class="text-[10px] text-slate-500 hover:text-slate-300">Limpar</button>` : '';
                 const body = n ? items.map((card, i) => this.cardHTML(card, i)).join('') : `<p class="text-[11px] text-slate-600 text-center py-6">Vazio</p>`;
-                return `<div class="bg-cardbg border ${c.bar} rounded-2xl p-4 space-y-3">
+                return `<div class="bg-cardbg border ${c.bar} rounded-2xl p-4 space-y-3 ${k === this.view ? '' : 'hidden lg:block'}">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-bold uppercase tracking-wider ${c.txt}">${c.label}</h3>
                         <div class="flex items-center gap-2">${clear}<span class="text-[11px] font-mono px-2 py-0.5 rounded-full ${full ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-800 text-slate-300'}">${count}</span></div>
@@ -1498,32 +1678,55 @@
             cardHTML(card, i) {
                 const e = s => app.escapeHTML(s), id = card.id;
                 const next = card.col === 'queue' && i === 0;
+                const focused = card.id === this.active;
                 const unit = card.unit === 'min' ? 'min' : (card.est === 1 ? 'bloco' : 'blocos');
                 const b = (label, call, cls = 'bg-slate-800 hover:bg-slate-700 text-slate-300') =>
-                    `<button onclick="kanban.${call}" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition ${cls}">${label}</button>`;
+                    `<button onclick="kanban.${call}" class="px-3 py-2 md:px-2 md:py-1 rounded-lg text-xs md:text-[11px] font-semibold transition ${cls}">${label}</button>`;
                 const mv = to => `move('${id}','${to}')`;
                 const primary = 'bg-blue-600 hover:bg-blue-700 text-white';
                 const actions = {
                     queue: [b('▶ Iniciar', mv('doing'), primary), b('↑', `shift('${id}',-1)`), b('↓', `shift('${id}',1)`)],
-                    doing: [b('✓ Concluir', mv('done'), 'bg-emerald-600 hover:bg-emerald-700 text-white'), b('⏸ Travar', mv('wait')), b('↩ Fila', mv('queue'))],
+                    doing: [b('✓ Concluir', mv('done'), 'bg-emerald-600 hover:bg-emerald-700 text-white'), b('⏸ Travar', mv('wait')), b('↩ Fila', mv('queue'))]
+                        .concat(focused ? [] : [b('⏱ Focar', `focar('${id}')`)]),
                     wait:  [b('▶ Retomar', mv('doing'), primary), b('↩ Fila', mv('queue'))],
                     done:  [b('↩ Reabrir', mv('queue'))]
                 }[card.col].join('');
-                return `<div class="bg-slate-900 border ${next ? 'border-blue-500 ring-1 ring-blue-500/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+                const spent = card.spent ? `<span class="text-slate-500 font-mono">· ${Math.round(card.spent / 60)} min gastos</span>` : '';
+                const carried = card.carried ? `<span class="text-amber-400" title="Adiado ${card.carried}x">↻${card.carried}</span>` : '';
+                return `<div class="bg-slate-900 border ${next || focused ? 'border-blue-500 ring-1 ring-blue-500/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
                     ${next ? '<p class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Próxima ação</p>' : ''}
-                    <p class="text-sm font-medium leading-snug ${card.col === 'done' ? 'line-through text-slate-500' : 'text-white'}">${e(card.title)}</p>
+                    ${focused ? '<p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">● Em foco (cronômetro)</p>' : ''}
+                    <p class="text-sm font-medium leading-snug break-words ${card.col === 'done' ? 'line-through text-slate-500' : 'text-white'}">${e(card.title)}</p>
                     <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${e(card.front)}</span>
                         <span class="px-2 py-0.5 rounded-full ${this.TYPE_STYLE[card.type] || ''}">${e(card.type)}</span>
-                        <span class="text-slate-500 font-mono">${card.est} ${unit}</span>
+                        <span class="text-slate-500 font-mono">${card.est} ${unit}</span>${spent}${carried}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 pt-1">${actions}
-                        <button onclick="kanban.remove('${id}')" class="ml-auto text-slate-600 hover:text-rose-400 text-xs" title="Excluir">✕</button>
+                        <button onclick="kanban.remove('${id}')" class="ml-auto px-2 py-1 text-slate-500 hover:text-rose-400 text-sm" title="Excluir">✕</button>
                     </div>
                 </div>`;
             }
         };
         kanban.init();
+    </script>
+
+    <!-- BARRA INFERIOR: ícones copiados do menu lateral + sincronia da aba ativa -->
+    <script>
+        (function () {
+            document.querySelectorAll('.mnav-btn').forEach(b => {
+                const s = document.querySelector('.tab-btn[data-tab="' + b.dataset.mtab + '"] svg');
+                if (s) { const c = s.cloneNode(true); c.setAttribute('class', 'w-5 h-5'); b.prepend(c); }
+            });
+            const sync = id => document.querySelectorAll('.mnav-btn').forEach(b => {
+                const on = b.dataset.mtab === id;
+                b.classList.toggle('text-blue-400', on);
+                b.classList.toggle('text-slate-500', !on);
+            });
+            const orig = app.switchTab.bind(app);
+            app.switchTab = id => { orig(id); sync(id); window.scrollTo(0, 0); };
+            sync('dashboard');
+        })();
     </script>
 
 </body>
